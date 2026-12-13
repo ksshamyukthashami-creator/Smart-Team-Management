@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Team Management</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{background:#f6f7fb;color:#1e1e2e}
+header{background:#6a3df0;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:22px}
+header button{background:#fff;color:#6a3df0;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+.container{max-width:1100px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+h2{margin-bottom:12px} h3{margin-bottom:10px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:9px;margin-bottom:10px;font-size:15px}
+.btn{background:#6a3df0;color:#fff;border:none;padding:11px 18px;border-radius:9px;cursor:pointer;font-weight:700}
+.btn-green{background:#00a86b} .btn-small{padding:6px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{background:#f0ebff;padding:16px;border-radius:12px;text-align:center}
+.stat b{font-size:28px;display:block;color:#6a3df0}
+.task{border:1px solid #eee;border-left:5px solid #6a3df0;padding:14px;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px}
+.task small{color:#777} .due{color:#e11d48;font-weight:700}
+.badge{padding:4px 9px;border-radius:20px;font-size:12px;font-weight:700;background:#fef3c7}
+.flex{display:flex;gap:10px;flex-wrap:wrap} .hidden{display:none}
+.login-box{max-width:420px;margin:60px auto}
+.login-box p{background:#f0ebff;padding:10px;border-radius:8px;font-size:13px;line-height:1.6;margin-bottom:10px}
+.report{background:#fffbeb;border:1px solid #fde68a;padding:16px;border-radius:10px;white-space:pre-line;line-height:1.7}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="container">
+  <div class="card login-box">
+    <h2>🚀 Smart Team Management</h2>
+    <p><b>Demo Login:</b><br>
+    Admin: admin@gmail.com / admin123<br>
+    Team Lead: lead@gmail.com / lead123<br>
+    Employee Rahul: rahul@gmail.com / rahul123<br>
+    Employee Priya: priya@gmail.com / priya123</p>
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button class="btn" style="width:100%" onclick="login()">Login</button>
+    <p id="loginError" style="color:red"></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appPage" class="hidden">
+<header>
+  <h1>🚀 Smart Team Management</h1>
+  <div><span id="userInfo"></span> &nbsp; <button onclick="logout()">Logout</button></div>
+</header>
+
+<div class="container">
+  <!-- DASHBOARD -->
+  <div class="card">
+    <h2>📊 Team Performance Dashboard</h2>
+    <div class="grid">
+      <div class="stat"><b id="totalTasks">0</b>Total Tasks</div>
+      <div class="stat"><b id="pendingTasks">0</b>Pending</div>
+      <div class="stat"><b id="progressTasks">0</b>In Progress</div>
+      <div class="stat"><b id="doneTasks">0</b>Completed</div>
+    </div>
+    <div style="margin-top:14px">
+      <div style="background:#eee;height:18px;border-radius:20px;overflow:hidden"><div id="progressBar" style="background:#00a86b;height:100%;width:0%"></div></div>
+      <small id="progressText"></small>
+    </div>
+  </div>
+
+  <!-- CREATE TASK - Only Lead/Admin -->
+  <div class="card" id="createCard">
+    <h2>➕ Assign New Task</h2>
+    <input id="taskTitle" placeholder="Task Title - ex: Daily Work Report">
+    <textarea id="taskDesc" placeholder="Description"></textarea>
+    <div class="flex">
+      <select id="taskAssignee"><option value="Rahul R">Rahul R</option><option value="Priya S">Priya S</option></select>
+      <select id="taskStatus"><option>Pending</option><option>In Progress</option><option>Completed</option></select>
+      <input type="date" id="taskDue">
+    </div>
+    <button class="btn" onclick="addTask()">Assign Task</button>
+  </div>
+
+  <!-- TIMESHEET -->
+  <div class="card">
+    <h2>🕘 Daily Timesheet (9 AM - 10 AM)</h2>
+    <input id="timeActivity" placeholder="9 AM - 10 AM enna pannina? ex: Checked emails, Planned tasks">
+    <button class="btn btn-green" onclick="saveTimesheet()">Save Timesheet</button>
+    <p id="timesheetList" style="margin-top:10px"></p>
+  </div>
+
+  <!-- TASKS -->
+  <div class="card">
+    <h2>📋 My Tasks <span style="font-size:13px;color:#777">(Private - unakku mattum theriyum)</span></h2>
+    <div id="taskList"></div>
+  </div>
+
+  <!-- AI REPORT -->
+  <div class="card">
+    <h2>🤖 AI-Generated Daily & Weekly Report</h2>
+    <div class="flex">
+      <button class="btn" onclick="generateReport('Daily')">Generate Daily Report</button>
+      <button class="btn btn-green" onclick="generateReport('Weekly')">Generate Weekly Report</button>
+    </div>
+    <div id="reportBox" class="report hidden" style="margin-top:14px"></div>
+  </div>
+</div>
+</div>
+
+<script>
+let users=[
+ {email:"admin@gmail.com",pass:"admin123",name:"Admin",role:"Admin",emp:"All"},
+ {email:"lead@gmail.com",pass:"lead123",name:"Team Lead",role:"Team Lead",emp:"All"},
+ {email:"rahul@gmail.com",pass:"rahul123",name:"Rahul R",role:"Employee",emp:"Rahul R"},
+ {email:"priya@gmail.com",pass:"priya123",name:"Priya S",role:"Employee",emp:"Priya S"},
+];
+let currentUser=null;
+let tasks=JSON.parse(localStorage.getItem("stm_tasks")||"[]");
+if(tasks.length===0){
+ tasks=[
+  {title:"Daily Work Report",desc:"Daily 10 AM Report",assignee:"Rahul R",status:"Pending",due:new Date().toISOString().slice(0,10)},
+  {title:"Design Homepage",desc:"Create UI for homepage",assignee:"Priya S",status:"In Progress",due:new Date().toISOString().slice(0,10)},
+  {title:"Fix Login Bug",desc:"Password reset not working",assignee:"Rahul R",status:"Completed",due:"2026-12-10"},
+ ];
+ saveTasks();
+}
+let timesheets=JSON.parse(localStorage.getItem("stm_time")||"[]");
+
+function saveTasks(){localStorage.setItem("stm_tasks",JSON.stringify(tasks));}
+function login(){
+ let e=document.getElementById("email").value.trim().toLowerCase();
+ let p=document.getElementById("password").value.trim();
+ let u=users.find(x=>x.email===e && x.pass===p);
+ if(!u){document.getElementById("loginError").innerText="Wrong email / password!";return;}
+ currentUser=u;
+ document.getElementById("loginPage").classList.add("hidden");
+ document.getElementById("appPage").classList.remove("hidden");
+ document.getElementById("userInfo").innerText=u.name+" ("+u.role+")";
+ if(u.role==="Employee") document.getElementById("createCard").classList.add("hidden");
+ else document.getElementById("createCard").classList.remove("hidden");
+ render();
+}
+function logout(){location.reload();}
+function addTask(){
+ let t=document.getElementById("taskTitle").value;
+ if(!t) return alert("Task title kudu!");
+ tasks.push({title:t,desc:document.getElementById("taskDesc").value,assignee:document.getElementById("taskAssignee").value,status:document.getElementById("taskStatus").value,due:document.getElementById("taskDue").value||new Date().toISOString().slice(0,10)});
+ saveTasks(); document.getElementById("taskTitle").value=""; render();
+}
+function saveTimesheet(){
+ let v=document.getElementById("timeActivity").value;
+ if(!v) return alert("Activity type pannu!");
+ timesheets.push(currentUser.name+" | 9-10 AM: "+v);
+ localStorage.setItem("stm_time",JSON.stringify(timesheets));
+ document.getElementById("timeActivity").value=""; render();
+}
+function changeStatus(i,newStatus){
+ let visible=getVisibleTasks();
+ let realTask=visible[i];
+ let idx=tasks.indexOf(realTask);
+ tasks[idx].status=newStatus; saveTasks(); render();
+}
+function getVisibleTasks(){
+ if(currentUser.role==="Employee") return tasks.filter(t=>t.assignee===currentUser.emp);
+ return tasks;
+}
+function render(){
+ let visible=getVisibleTasks();
+ let today=new Date().toISOString().slice(0,10);
+ document.getElementById("totalTasks").innerText=visible.length;
+ document.getElementById("pendingTasks").innerText=visible.filter(t=>t.status==="Pending").length;
+ document.getElementById("progressTasks").innerText=visible.filter(t=>t.status==="In Progress").length;
+ document.getElementById("doneTasks").innerText=visible.filter(t=>t.status==="Completed").length;
+ let pct=visible.length?Math.round(visible.filter(t=>t.status==="Completed").length/visible.length*100):0;
+ document.getElementById("progressBar").style.width=pct+"%";
+ document.getElementById("progressText").innerText="Completion: "+pct+"%";
+ document.getElementById("taskList").innerHTML=visible.map((t,i)=>{
+   let isDue=t.due<=today && t.status!=="Completed";
+   return `<div class="task"><div><b>${t.title}</b><br><small>${t.desc} | Assignee: ${t.assignee} | Due: ${t.due} ${isDue?'<span class="due">🔔 Due Soon / Overdue!</span>':''}</small></div><div><span class="badge">${t.status}</span><br><select onchange="changeStatus(${i},this.value)" style="margin-top:6px"><option ${t.status==="Pending"?"selected":""}>Pending</option><option ${t.status==="In Progress"?"selected":""}>In Progress</option><option ${t.status==="Completed"?"selected":""}>Completed</option></select></div></div>`
+ }).join("")||"<p>No tasks yet!</p>";
+ document.getElementById("timesheetList").innerHTML=timesheets.slice(-5).reverse().map(t=>"• "+t+"<br>").join("");
+}
+function generateReport(type){
+ let visible=getVisibleTasks();
+ let done=visible.filter(t=>t.status==="Completed").length;
+ let pend=visible.filter(t=>t.status==="Pending").length;
+ let prog=visible.filter(t=>t.status==="In Progress").length;
+ let txt=`🤖 ${type} Work Report - Smart Team Management\n\nHello ${currentUser.name} (${currentUser.role}),\n\nYour ${type.toLowerCase()} summary:\n• Total Tasks: ${visible.length}\n• Completed: ${done}\n• In Progress: ${prog}\n• Pending: ${pend}\n• Completion Rate: ${visible.length?Math.round(done/visible.length*100):0}%\n\nTimesheet (9-10 AM): ${timesheets.length?timesheets[timesheets.length-1]:"No entry yet"}\n\nAI Insight: ${done>0?"Great job! You completed "+done+" tasks. Keep it up!":"Start with your pending tasks today. Focus on one task at a time!"}\n\nNext Action: Complete pending tasks before deadline. 🔔`;
+ let box=document.getElementById("reportBox");
+ box.classList.remove("hidden"); box.innerText=txt;
+}
+</script>
+</body>
+</html>
